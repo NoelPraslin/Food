@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="fr">
 <head>
@@ -62,7 +63,7 @@
 <script src="./config.js"></script>
 <script>
 const CATEGORIES=['Street food','Restaurant','Boulangerie','Maison','Dessert','Boisson','Autre'];
-let sb=null,user=null,entries=[],photoFile=null,photoUrl='',signUpMode=false;
+let sb=null,user=null,journalId=null,entries=[],photoFile=null,photoUrl='',signUpMode=false;
 const $=id=>document.getElementById(id);
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function money(n){return Number(n||0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})}
@@ -71,25 +72,106 @@ function status(id,msg){$(id).textContent=msg||''}
 function configured(){return window.FOODLOG_CONFIG&&FOODLOG_CONFIG.url&&FOODLOG_CONFIG.anonKey&&!FOODLOG_CONFIG.url.includes('VOTRE-')}
 function showAuth(msg=''){ $('auth').classList.remove('hidden');$('app').classList.add('hidden');$('nav').classList.add('hidden');status('auth-status',msg)}
 function showApp(){ $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('nav').classList.remove('hidden');showView('home')}
+
 async function init(){
- if(!configured()){showAuth('Configuration manquante : renseigne supabaseUrl et supabaseAnonKey dans config.js.');return}
- if(!window.supabase){showAuth('Impossible de charger le client Supabase. Vérifie ta connexion internet.');return}
+ if(!configured()){
+  showAuth('Configuration manquante : renseigne supabaseUrl et supabaseAnonKey dans config.js.');
+  return;
+ }
+ if(!window.supabase){
+  showAuth('Impossible de charger le client Supabase. Vérifie ta connexion internet.');
+  return;
+ }
+
  sb=window.supabase.createClient(FOODLOG_CONFIG.url,FOODLOG_CONFIG.anonKey);
+
+ async function connectUser(session){
+  if(!session){
+   user=null;
+   journalId=null;
+   entries=[];
+   showAuth();
+   return;
+  }
+
+  user=session.user;
+
+  const {data,error}=await sb
+   .from('journal_members')
+   .select('journal_id')
+   .eq('user_id',user.id)
+   .limit(1)
+   .maybeSingle();
+
+  if(error || !data){
+   journalId=null;
+   showAuth('Impossible de trouver ton journal partagé. Vérifie que ce compte a bien été ajouté aux membres du journal dans Supabase.');
+   return;
+  }
+
+  journalId=data.journal_id;
+  showApp();
+  await loadEntries();
+ }
+
  const {data:{session}}=await sb.auth.getSession();
- if(session){user=session.user;await showApp();await loadEntries()}
- else showAuth();
- sb.auth.onAuthStateChange(async(_event,session)=>{if(session){user=session.user;showApp();await loadEntries()}else{user=null;entries=[];showAuth()}});
+ await connectUser(session);
+
+ sb.auth.onAuthStateChange((_event,session)=>{
+  setTimeout(()=>connectUser(session).catch(err=>{
+   showAuth('Erreur de connexion : '+(err.message||'réessaie.'));
+  }),0);
+ });
 }
+
 $('toggle-auth').onclick=()=>{signUpMode=!signUpMode;$('auth-title').textContent=signUpMode?'Créer ton espace privé.':'Ton journal commence ici.';$('auth-submit').textContent=signUpMode?'Créer mon compte':'Se connecter';$('toggle-auth').textContent=signUpMode?'J’ai déjà un compte':'Créer mon compte';$('auth-password').autocomplete=signUpMode?'new-password':'current-password';status('auth-status','')};
 $('auth-form').onsubmit=async e=>{e.preventDefault();if(!sb)return;let email=$('auth-email').value.trim(),password=$('auth-password').value;$('auth-submit').disabled=true;status('auth-status','Connexion…');try{let res=signUpMode?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});if(res.error)throw res.error;if(signUpMode&&!res.data.session)status('auth-status','Compte créé. Confirme ton adresse e-mail depuis le message reçu, puis connecte-toi.');else status('auth-status','Connexion réussie.')}catch(err){status('auth-status',err.message||'Une erreur est survenue.')}finally{$('auth-submit').disabled=false}};
 $('logout').onclick=async()=>{if(sb)await sb.auth.signOut()};
 $('rating').oninput=()=>$('rating-value').textContent=$('rating').value.replace('.',',')+'/10';
+
 async function loadEntries(){
- if(!user)return;let {data,error}=await sb.from('tastings').select('*').order('tasted_on',{ascending:false}).order('created_at',{ascending:false});
- if(error){alert('Chargement impossible : '+error.message);return}
- entries=await Promise.all((data||[]).map(async e=>{let url='';if(e.photo_path){let r=await sb.storage.from('foodlog-photos').createSignedUrl(e.photo_path,3600);url=r.data?.signedUrl||''}return {...e,photo: url,name:e.name,category:e.category,place:e.place_name,location:e.location_text,date:e.tasted_on,price:e.price_eur,rating:e.rating,comment:e.notes,created:e.created_at}}));
+ if(!user || !journalId)return;
+
+ const {data,error}=await sb
+  .from('tastings')
+  .select('*')
+  .eq('journal_id',journalId)
+  .order('tasted_on',{ascending:false})
+  .order('created_at',{ascending:false});
+
+ if(error){
+  alert('Chargement impossible : '+error.message);
+  return;
+ }
+
+ entries=await Promise.all((data||[]).map(async e=>{
+  let url='';
+
+  if(e.photo_path){
+   const r=await sb.storage
+    .from('foodlog-photos')
+    .createSignedUrl(e.photo_path,3600);
+   url=r.data?.signedUrl||'';
+  }
+
+  return {
+   ...e,
+   photo:url,
+   name:e.name,
+   category:e.category,
+   place:e.place_name,
+   location:e.location_text,
+   date:e.tasted_on,
+   price:e.price_eur,
+   rating:e.rating,
+   comment:e.notes,
+   created:e.created_at
+  };
+ }));
+
  renderHome();
 }
+
 function card(e){return `<article class="entry" onclick="showDetail('${e.id}')"><div class="photo">${e.photo?`<img src="${e.photo}" alt="${esc(e.name)}">`:'<span>FOODLOG.</span>'}</div><div class="entry-body"><div class="entry-title">${esc(e.name)}</div><div class="entry-meta">${esc(e.place||e.location||e.category||'Dégustation')}</div><div class="entry-bottom"><span class="rating">★ ${String(e.rating).replace('.',',')}/10</span><span class="price">${e.price!==null&&e.price!==''?money(e.price):''}</span></div></div></article>`}
 function updateStats(){let spend=entries.reduce((a,e)=>a+Number(e.price||0),0);$('stat-count').textContent=entries.length;$('stat-average').textContent=average(entries);$('stat-spend').textContent=money(spend);$('s-count').textContent=entries.length;$('s-average').textContent=average(entries);$('s-spend').textContent=money(spend)}
 function renderHome(){updateStats();let sorted=[...entries].sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));$('recent').innerHTML=sorted.length?sorted.slice(0,3).map(card).join(''):'<div class="empty"><b>Ton journal commence ici.</b>Ajoute ta première dégustation pour voir apparaître tes découvertes.</div>'}
@@ -97,13 +179,209 @@ function renderCollection(){let q=($('search').value||'').toLowerCase(),f=$('fil
 function renderPlaces(){let m={};entries.forEach(e=>{let k=e.location||e.place||'Lieu non renseigné';m[k]=(m[k]||0)+1});$('places-list').innerHTML=Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="stat" style="margin-bottom:9px"><b>⌖ ${esc(k)}</b><div class="quiet">${v} dégustation${v>1?'s':''}</div></div>`).join('')||'<div class="empty"><b>Aucun lieu enregistré.</b></div>'}
 function renderStats(){let cats={};entries.forEach(e=>cats[e.category||'Autre']=(cats[e.category||'Autre']||0)+1);let max=Math.max(1,...Object.values(cats));$('category-bars').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="barline"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/max*100}%"></div></div><b>${v}</b></div>`).join('')||'<p class="quiet">Tes catégories apparaîtront ici.</p>';let top=[...entries].sort((a,b)=>b.rating-a.rating).slice(0,3);$('top-rated').innerHTML=top.length?top.map(card).join(''):'<div class="empty">Pas encore de classement.</div>'}
 function showView(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));if(id==='home')renderHome();if(id==='collection')renderCollection();if(id==='places')renderPlaces();if(id==='stats')renderStats();window.scrollTo(0,0)}
-function photoPicker(){ $('photo-preview').innerHTML='<div><div style="font-size:30px">＋</div><b>Ajouter une photo</b><div class="quiet">Prendre une photo ou choisir dans la galerie</div><input id="photo" type="file" accept="image/*" capture="environment" style="margin-top:10px"></div>'; $('photo').onchange=()=>{let f=$('photo').files[0];if(!f)return;if(f.size>12*1024*1024){alert('Photo trop volumineuse (12 Mo maximum).');return}photoFile=f;let r=new FileReader();r.onload=()=>{$('photo-preview').innerHTML=`<img src="${r.result}" alt="Aperçu"><button type="button" class="secondary" onclick="photoPicker()">Changer la photo</button>`};r.readAsDataURL(f)}}
+
+function photoPicker(){
+ $('photo-preview').innerHTML=`
+  <div>
+   <div style="font-size:30px">＋</div>
+   <b>Ajouter une photo</b>
+   <div class="quiet" style="margin:8px 0 12px">Choisis comment ajouter ton image</div>
+   <div class="actions" style="justify-content:center">
+    <label class="secondary" style="cursor:pointer">📷 Prendre une photo
+     <input id="photo-camera" type="file" accept="image/*" capture="environment" style="display:none">
+    </label>
+    <label class="secondary" style="cursor:pointer">🖼️ Choisir dans la galerie
+     <input id="photo-gallery" type="file" accept="image/*" style="display:none">
+    </label>
+   </div>
+  </div>`;
+
+ ['photo-camera','photo-gallery'].forEach(inputId=>{
+  $(inputId).onchange=()=>{
+   const f=$(inputId).files && $(inputId).files[0];
+   if(!f)return;
+
+   if(!f.type.startsWith('image/')){
+    alert('Choisis un fichier image.');
+    return;
+   }
+
+   if(f.size>25*1024*1024){
+    alert('Cette photo dépasse 25 Mo. Choisis une image moins volumineuse.');
+    return;
+   }
+
+   photoFile=f;
+   const reader=new FileReader();
+   reader.onload=()=>{
+    $('photo-preview').innerHTML=`
+     <div style="width:100%">
+      <img src="${reader.result}" alt="Aperçu de la photo">
+      <div class="actions" style="justify-content:center">
+       <button type="button" class="secondary" onclick="photoPicker()">Changer la photo</button>
+      </div>
+     </div>`;
+   };
+   reader.readAsDataURL(f);
+  };
+ });
+}
+
+async function optimizePhoto(file){
+ if(!file)return null;
+
+ try{
+  if(!('createImageBitmap' in window))return file;
+
+  const bitmap=await createImageBitmap(file);
+  const maxSide=1600;
+  const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+  const width=Math.max(1,Math.round(bitmap.width*scale));
+  const height=Math.max(1,Math.round(bitmap.height*scale));
+
+  const canvas=document.createElement('canvas');
+  canvas.width=width;
+  canvas.height=height;
+
+  const context=canvas.getContext('2d');
+  context.drawImage(bitmap,0,0,width,height);
+  bitmap.close?.();
+
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
+  if(!blob)return file;
+
+  return new File([blob],'foodlog-photo.jpg',{
+   type:'image/jpeg',
+   lastModified:Date.now()
+  });
+ }catch(err){
+  console.warn('Compression photo non disponible, fichier original conservé.',err);
+  return file;
+ }
+}
+
 function newEntry(){ $('entry-form').reset();$('edit-id').value='';$('form-title').textContent='Nouvelle dégustation';$('date').value=new Date().toISOString().slice(0,10);$('rating-value').textContent='8/10';photoFile=null;photoUrl='';photoPicker();status('form-status','');showView('add')}
-async function uploadPhoto(id){if(!photoFile)return null;let ext=(photoFile.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');let path=`${user.id}/${id}.${ext}`;let {error}=await sb.storage.from('foodlog-photos').upload(path,photoFile,{upsert:true,contentType:photoFile.type||'image/jpeg'});if(error)throw error;return path}
-$('entry-form').onsubmit=async e=>{e.preventDefault();if(!user)return;let id=$('edit-id').value||crypto.randomUUID();$('save-entry').disabled=true;status('form-status','Enregistrement sécurisé…');try{let old=entries.find(x=>x.id===id);let photo_path=old?.photo_path||null;if(photoFile)photo_path=await uploadPhoto(id);let payload={id,user_id:user.id,name:$('name').value.trim(),category:$('category').value,place_name:$('place').value.trim()||null,location_text:$('location').value.trim()||null,tasted_on:$('date').value||null,price_eur:$('price').value===''?null:Number($('price').value),rating:Number($('rating').value),notes:$('comment').value.trim()||null,photo_path};let {error}=await sb.from('tastings').upsert(payload);if(error)throw error;await loadEntries();showView('home')}catch(err){status('form-status','Erreur : '+err.message)}finally{$('save-entry').disabled=false}};
+
+async function uploadPhoto(id){
+ if(!photoFile)return null;
+
+ const optimized=await optimizePhoto(photoFile);
+
+ if(optimized.size>12*1024*1024){
+  throw new Error('La photo dépasse encore la limite de 12 Mo après compression. Choisis une photo plus légère.');
+ }
+
+ let ext='jpg';
+ if(optimized.type==='image/png')ext='png';
+ else if(optimized.type==='image/webp')ext='webp';
+ else if(optimized.type==='image/heic')ext='heic';
+
+ const path=`${journalId}/${id}.${ext}`;
+
+ const {error}=await sb.storage
+  .from('foodlog-photos')
+  .upload(path,optimized,{
+   upsert:true,
+   contentType:optimized.type||'image/jpeg'
+  });
+
+ if(error)throw error;
+ return path;
+}
+
+$('entry-form').onsubmit=async e=>{
+ e.preventDefault();
+ if(!user || !journalId)return;
+
+ let id=$('edit-id').value||crypto.randomUUID();
+ $('save-entry').disabled=true;
+ status('form-status','Enregistrement sécurisé…');
+
+ try{
+  const old=entries.find(x=>x.id===id);
+  let photo_path=old?.photo_path||null;
+
+  if(photoFile)photo_path=await uploadPhoto(id);
+
+  const payload={
+   id,
+   user_id:old?.user_id||user.id,
+   journal_id:journalId,
+   name:$('name').value.trim(),
+   category:$('category').value,
+   place_name:$('place').value.trim()||null,
+   location_text:$('location').value.trim()||null,
+   tasted_on:$('date').value||null,
+   price_eur:$('price').value===''?null:Number($('price').value),
+   rating:Number($('rating').value),
+   notes:$('comment').value.trim()||null,
+   photo_path
+  };
+
+  const {error}=await sb.from('tastings').upsert(payload);
+  if(error)throw error;
+
+  await loadEntries();
+  showView('home');
+ }catch(err){
+  status('form-status','Erreur : '+err.message);
+ }finally{
+  $('save-entry').disabled=false;
+ }
+};
+
 async function showDetail(id){let e=entries.find(x=>x.id===id);if(!e)return;$('detail-content').innerHTML=`<div class="detail">${e.photo?`<img src="${e.photo}" alt="${esc(e.name)}">`:''}<div class="detail-content"><div class="quiet">${esc(e.date||'Date non renseignée')}</div><h2>${esc(e.name)}</h2><span class="pill">${esc(e.category)}</span>${e.place?`<span class="pill">${esc(e.place)}</span>`:''}${e.location?`<span class="pill">⌖ ${esc(e.location)}</span>`:''}<div class="section-head"><h2 style="font-size:22px;color:#596748">★ ${String(e.rating).replace('.',',')} / 10</h2><b>${e.price!==null?money(e.price):'Prix non renseigné'}</b></div>${e.comment?`<p>${esc(e.comment)}</p>`:'<p class="quiet">Aucun commentaire.</p>'}<div class="actions"><button class="primary" onclick="editEntry('${e.id}')">Modifier</button><button class="danger" onclick="deleteEntry('${e.id}')">Supprimer</button></div></div></div>`;showView('detail')}
-function editEntry(id){let e=entries.find(x=>x.id===id);if(!e)return;$('edit-id').value=e.id;$('form-title').textContent='Modifier la dégustation';$('name').value=e.name;$('category').value=e.category;$('place').value=e.place||'';$('location').value=e.location||'';$('date').value=e.date||'';$('price').value=e.price??'';$('comment').value=e.comment||'';$('rating').value=e.rating;$('rating-value').textContent=String(e.rating).replace('.',',')+'/10';photoFile=null;photoUrl=e.photo||'';$('photo-preview').innerHTML=e.photo?`<img src="${e.photo}" alt="Photo actuelle"><button class="secondary" type="button" onclick="photoPicker()">Changer la photo</button>`:'<button class="secondary" type="button" onclick="photoPicker()">Ajouter une photo</button>';status('form-status','');showView('add')}
-async function deleteEntry(id){if(!confirm('Supprimer définitivement cette dégustation ?'))return;let e=entries.find(x=>x.id===id);try{let {error}=await sb.from('tastings').delete().eq('id',id);if(error)throw error;if(e?.photo_path)await sb.storage.from('foodlog-photos').remove([e.photo_path]);await loadEntries();showView('collection')}catch(err){alert('Suppression impossible : '+err.message)}}
+
+function editEntry(id){
+ let e=entries.find(x=>x.id===id);
+ if(!e)return;
+
+ $('edit-id').value=e.id;
+ $('form-title').textContent='Modifier la dégustation';
+ $('name').value=e.name;
+ $('category').value=e.category;
+ $('place').value=e.place||'';
+ $('location').value=e.location||'';
+ $('date').value=e.date||'';
+ $('price').value=e.price??'';
+ $('comment').value=e.comment||'';
+ $('rating').value=e.rating;
+ $('rating-value').textContent=String(e.rating).replace('.',',')+'/10';
+
+ photoFile=null;
+ photoUrl=e.photo||'';
+
+ $('photo-preview').innerHTML=e.photo
+  ?`<img src="${e.photo}" alt="Photo actuelle"><button class="secondary" type="button" onclick="photoPicker()">Changer la photo</button>`
+  :'<button class="secondary" type="button" onclick="photoPicker()">Ajouter une photo</button>';
+
+ status('form-status','');
+ showView('add');
+}
+
+async function deleteEntry(id){
+ if(!confirm('Supprimer définitivement cette dégustation ?'))return;
+
+ let e=entries.find(x=>x.id===id);
+
+ try{
+  let {error}=await sb.from('tastings').delete().eq('id',id);
+  if(error)throw error;
+
+  if(e?.photo_path){
+   await sb.storage.from('foodlog-photos').remove([e.photo_path]);
+  }
+
+  await loadEntries();
+  showView('collection');
+ }catch(err){
+  alert('Suppression impossible : '+err.message);
+ }
+}
+
 init();
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+if('serviceWorker' in navigator){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
 </script></body></html>
