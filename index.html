@@ -180,6 +180,7 @@ function renderPlaces(){let m={};entries.forEach(e=>{let k=e.location||e.place||
 function renderStats(){let cats={};entries.forEach(e=>cats[e.category||'Autre']=(cats[e.category||'Autre']||0)+1);let max=Math.max(1,...Object.values(cats));$('category-bars').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="barline"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/max*100}%"></div></div><b>${v}</b></div>`).join('')||'<p class="quiet">Tes catégories apparaîtront ici.</p>';let top=[...entries].sort((a,b)=>b.rating-a.rating).slice(0,3);$('top-rated').innerHTML=top.length?top.map(card).join(''):'<div class="empty">Pas encore de classement.</div>'}
 function showView(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));if(id==='home')renderHome();if(id==='collection')renderCollection();if(id==='places')renderPlaces();if(id==='stats')renderStats();window.scrollTo(0,0)}
 
+
 function photoPicker(){
  $('photo-preview').innerHTML=`
   <div>
@@ -187,10 +188,12 @@ function photoPicker(){
    <b>Ajouter une photo</b>
    <div class="quiet" style="margin:8px 0 12px">Choisis comment ajouter ton image</div>
    <div class="actions" style="justify-content:center">
-    <label class="secondary" style="cursor:pointer">📷 Prendre une photo
-     <input id="photo-camera" type="file" accept="image/*" capture="environment" style="display:none">
+    <label class="secondary" style="cursor:pointer">
+     📷 Prendre une photo
+     <input id="photo-camera" type="file" accept="image/*" style="display:none">
     </label>
-    <label class="secondary" style="cursor:pointer">🖼️ Choisir dans la galerie
+    <label class="secondary" style="cursor:pointer">
+     🖼️ Choisir dans la galerie
      <input id="photo-gallery" type="file" accept="image/*" style="display:none">
     </label>
    </div>
@@ -207,12 +210,13 @@ function photoPicker(){
    }
 
    if(f.size>25*1024*1024){
-    alert('Cette photo dépasse 25 Mo. Choisis une image moins volumineuse.');
+    alert('Cette photo dépasse 25 Mo.');
     return;
    }
 
    photoFile=f;
    const reader=new FileReader();
+
    reader.onload=()=>{
     $('photo-preview').innerHTML=`
      <div style="width:100%">
@@ -222,10 +226,12 @@ function photoPicker(){
       </div>
      </div>`;
    };
+
    reader.readAsDataURL(f);
   };
  });
 }
+
 
 async function optimizePhoto(file){
  if(!file)return null;
