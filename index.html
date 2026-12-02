@@ -181,6 +181,7 @@ function renderStats(){let cats={};entries.forEach(e=>cats[e.category||'Autre']=
 function showView(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));if(id==='home')renderHome();if(id==='collection')renderCollection();if(id==='places')renderPlaces();if(id==='stats')renderStats();window.scrollTo(0,0)}
 
 
+
 function photoPicker(){
  $('photo-preview').innerHTML=`
   <div>
@@ -188,10 +189,7 @@ function photoPicker(){
    <b>Ajouter une photo</b>
    <div class="quiet" style="margin:8px 0 12px">Choisis comment ajouter ton image</div>
    <div class="actions" style="justify-content:center">
-    <label class="secondary" style="cursor:pointer">
-     📷 Prendre une photo
-     <input id="photo-camera" type="file" accept="image/*" style="display:none">
-    </label>
+    <button type="button" class="secondary" onclick="openCamera()">📷 Prendre une photo</button>
     <label class="secondary" style="cursor:pointer">
      🖼️ Choisir dans la galerie
      <input id="photo-gallery" type="file" accept="image/*" style="display:none">
@@ -199,38 +197,115 @@ function photoPicker(){
    </div>
   </div>`;
 
- ['photo-camera','photo-gallery'].forEach(inputId=>{
-  $(inputId).onchange=()=>{
-   const f=$(inputId).files && $(inputId).files[0];
-   if(!f)return;
-
-   if(!f.type.startsWith('image/')){
-    alert('Choisis un fichier image.');
-    return;
-   }
-
-   if(f.size>25*1024*1024){
-    alert('Cette photo dépasse 25 Mo.');
-    return;
-   }
-
-   photoFile=f;
-   const reader=new FileReader();
-
-   reader.onload=()=>{
-    $('photo-preview').innerHTML=`
-     <div style="width:100%">
-      <img src="${reader.result}" alt="Aperçu de la photo">
-      <div class="actions" style="justify-content:center">
-       <button type="button" class="secondary" onclick="photoPicker()">Changer la photo</button>
-      </div>
-     </div>`;
-   };
-
-   reader.readAsDataURL(f);
-  };
- });
+ $('photo-gallery').onchange=()=>{
+  const f=$('photo-gallery').files?.[0];
+  if(!f)return;
+  if(!f.type.startsWith('image/')){
+   alert('Choisis un fichier image.');
+   return;
+  }
+  if(f.size>25*1024*1024){
+   alert('Cette photo dépasse 25 Mo.');
+   return;
+  }
+  showPhotoPreview(f);
+ };
 }
+
+function showPhotoPreview(file){
+ photoFile=file;
+ const reader=new FileReader();
+
+ reader.onload=()=>{
+  $('photo-preview').innerHTML=`
+   <div style="width:100%">
+    <img src="${reader.result}" alt="Aperçu de la photo">
+    <div class="actions" style="justify-content:center">
+     <button type="button" class="secondary" onclick="photoPicker()">Changer la photo</button>
+    </div>
+   </div>`;
+ };
+ reader.readAsDataURL(file);
+}
+
+async function openCamera(){
+ let stream=null;
+
+ try{
+  if(!navigator.mediaDevices?.getUserMedia){
+   throw new Error('La caméra directe n’est pas disponible dans ce navigateur.');
+  }
+
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:{ideal:'environment'}},
+   audio:false
+  });
+
+  $('photo-preview').innerHTML=`
+   <div style="width:100%">
+    <video id="camera-video" autoplay playsinline
+     style="width:100%;max-height:350px;object-fit:contain;border-radius:12px;background:#111">
+    </video>
+    <div class="actions" style="justify-content:center">
+     <button type="button" class="primary" id="capture-photo">Prendre la photo</button>
+     <button type="button" class="secondary" id="cancel-camera">Annuler</button>
+    </div>
+   </div>`;
+
+  const video=$('camera-video');
+  video.srcObject=stream;
+  await video.play();
+
+  const stopCamera=()=>{
+   stream.getTracks().forEach(track=>track.stop());
+  };
+
+  $('cancel-camera').onclick=()=>{
+   stopCamera();
+   photoPicker();
+  };
+
+  $('capture-photo').onclick=()=>{
+   if(!video.videoWidth){
+    alert('La caméra n’est pas encore prête.');
+    return;
+   }
+
+   const canvas=document.createElement('canvas');
+   canvas.width=video.videoWidth;
+   canvas.height=video.videoHeight;
+
+   canvas.getContext('2d').drawImage(
+    video,0,0,canvas.width,canvas.height
+   );
+
+   canvas.toBlob(blob=>{
+    stopCamera();
+
+    if(!blob){
+     alert('Impossible de créer la photo.');
+     photoPicker();
+     return;
+    }
+
+    const file=new File(
+     [blob],
+     'foodlog-'+Date.now()+'.jpg',
+     {type:'image/jpeg'}
+    );
+
+    showPhotoPreview(file);
+   },'image/jpeg',0.90);
+  };
+
+ }catch(err){
+  if(stream)stream.getTracks().forEach(track=>track.stop());
+
+  alert('Impossible d’ouvrir la caméra : '+err.message);
+  photoPicker();
+ }
+}
+
 
 
 async function optimizePhoto(file){
