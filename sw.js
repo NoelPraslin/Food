@@ -1,4 +1,4 @@
-const CACHE_NAME = 'foodlog-shell-v6';
+const CACHE_NAME = 'foodlog-shell-v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
