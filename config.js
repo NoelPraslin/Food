@@ -4,5 +4,6 @@
 // Ne place JAMAIS une service_role key ici.
 window.FOODLOG_CONFIG = {
   url: "https://lwuluaqfvijnbztzedpe.supabase.co",
-  anonKey: "sb_publishable_li8G2YNcV-TSvbqg30oYjg_1BOS0b4V"
+  anonKey: "sb_publishable_li8G2YNcV-TSvbqg30oYjg_1BOS0b4V",
+  nominatimUrl: "https://nominatim.openstreetmap.org" // Peut être remplacé par un autre fournisseur compatible
 };
