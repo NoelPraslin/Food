@@ -1,4 +1,4 @@
-const CACHE_NAME = 'foodlog-shell-v21';
+const CACHE_NAME = 'foodlog-shell-v22';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
