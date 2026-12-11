@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f3ee">
+<title>FOODLOG — Prévisualisation des designs</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:0 16px 30px;background:light-dark(#f4f3ee,#151713);color:light-dark(#20231e,#f1f2eb);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.preview-head{max-width:760px;margin:0 auto;padding:24px 0 16px}.preview-head a{color:light-dark(#58694a,#aabc94);font-size:13px;font-weight:650;text-decoration:none}.preview-head h1{font-size:clamp(23px,5vw,32px);letter-spacing:-.8px;line-height:1.1;margin:14px 0 6px}.preview-head p{margin:0;color:light-dark(#72766d,#a6aa9f);font-size:13px}.preview-main{max-width:760px;margin:0 auto}.design-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px auto 16px}.design-tabs button{min-height:44px;padding:9px 13px;border:1px solid light-dark(#e4e5dc,#393d35);border-radius:11px;background:light-dark(#fff,#20231f);color:inherit;font:inherit;font-size:13px;font-weight:650;cursor:pointer}.design-tabs button[aria-selected="true"]{background:light-dark(#58694a,#aabc94);border-color:transparent;color:light-dark(#fff,#171a14)}#foodlog-designs{padding:0 0 14px}#foodlog-designs>section{min-height:570px}@media(max-width:420px){body{padding:0 10px 24px}.preview-head{padding-top:17px}.design-tabs{gap:6px}.design-tabs button{flex:1;padding:8px 7px;font-size:12px}}
+</style>
+</head>
+<body>
+<header class="preview-head"><a href="./">← Retour à FOODLOG</a><h1>Trois idées pour FOODLOG</h1><p>Choisis un onglet pour parcourir chaque proposition. Contenu d’exemple, sans modification de ton journal.</p></header>
+<main class="preview-main">
+<nav class="design-tabs" role="tablist" aria-label="Choisir un design">
+<button id="tab-carnet" type="button" role="tab" aria-controls="panel-carnet" aria-selected="true">Carnet visuel</button>
+<button id="tab-adresses" type="button" role="tab" aria-controls="panel-adresses" aria-selected="false">Explorer</button>
+<button id="tab-journal" type="button" role="tab" aria-controls="panel-journal" aria-selected="false">Journal du jour</button>
+</nav>
+<div id="foodlog-designs" aria-label="Prévisualisation des propositions">
+<section id="panel-carnet" data-variant="Carnet visuel" aria-label="Carnet visuel" role="tabpanel" aria-labelledby="tab-carnet">
+  <style>
+    #foodlog-designs { --fl-paper: light-dark(#fff, #20231f); --fl-bg: light-dark(#f4f3ee, #151713); --fl-ink: light-dark(#20231e, #f1f2eb); --fl-muted: light-dark(#72766d, #a6aa9f); --fl-line: light-dark(#e4e5dc, #393d35); --fl-green: light-dark(#58694a, #aabc94); --fl-green-soft: light-dark(#e7ecdf, #303a2b); --fl-rust: light-dark(#aa644a, #d99a7c); }
+    #foodlog-designs .fl-screen { width: min(100%, 390px); min-height: 570px; margin: 0 auto; padding: 17px 16px 14px; border-radius: 25px; background: var(--fl-bg); color: var(--fl-ink); font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 13px; }
+    #foodlog-designs .fl-top { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:2px 1px 14px; }
+    #foodlog-designs .fl-brand { font-size:19px; line-height:1; letter-spacing:-.8px; font-weight:800; }
+    #foodlog-designs .fl-brand span { color:var(--fl-green); }
+    #foodlog-designs .fl-avatar { width:32px; height:32px; display:grid; place-items:center; border-radius:50%; background:var(--fl-green-soft); color:var(--fl-green); font-weight:700; }
+    #foodlog-designs .fl-eyebrow { color:var(--fl-muted); font-size:10px; letter-spacing:1.2px; font-weight:700; text-transform:uppercase; }
+    #foodlog-designs h2 { font-size:23px; letter-spacing:-.7px; line-height:1.1; margin:6px 0 5px; }
+    #foodlog-designs h3 { font-size:14px; margin:0; }
+    #foodlog-designs .fl-sub { color:var(--fl-muted); margin:0; font-size:12px; }
+    #foodlog-designs .fl-primary { border:0; border-radius:12px; background:var(--fl-green); color:light-dark(#fff,#171a14); padding:12px 14px; font:inherit; font-weight:700; }
+    #foodlog-designs .fl-secondary { border:1px solid var(--fl-line); border-radius:11px; background:var(--fl-paper); color:var(--fl-ink); padding:9px 11px; font:inherit; }
+    #foodlog-designs .fl-row { display:flex; align-items:center; justify-content:space-between; gap:9px; }
+    #foodlog-designs .fl-section { margin:18px 0 9px; }
+    #foodlog-designs .fl-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0 18px; }
+    #foodlog-designs .fl-stat { padding:9px 8px; border-radius:12px; background:var(--fl-paper); }
+    #foodlog-designs .fl-stat b { display:block; font-size:17px; }
+    #foodlog-designs .fl-stat small { color:var(--fl-muted); font-size:9px; }
+    #foodlog-designs .fl-item { display:flex; align-items:center; gap:11px; padding:10px 0; border-top:1px solid var(--fl-line); }
+    #foodlog-designs .fl-thumb { flex:0 0 48px; height:48px; display:grid; place-items:center; border-radius:12px; background:linear-gradient(145deg, #d8dfce, #eee4d5); color:#56634b; font-size:10px; font-weight:700; }
+    #foodlog-designs .fl-item-main { flex:1; min-width:0; }
+    #foodlog-designs .fl-item-main b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #foodlog-designs .fl-item-main small { color:var(--fl-muted); }
+    #foodlog-designs .fl-rating { color:var(--fl-green); font-weight:700; white-space:nowrap; }
+    #foodlog-designs .fl-nav { display:flex; justify-content:space-around; gap:4px; padding:11px 0 0; margin-top:13px; border-top:1px solid var(--fl-line); color:var(--fl-muted); font-size:10px; }
+    #foodlog-designs .fl-nav b { display:block; color:var(--fl-green); font-size:15px; text-align:center; }
+    #foodlog-designs .fl-search { width:100%; border:1px solid var(--fl-line); border-radius:12px; background:var(--fl-paper); color:var(--fl-ink); padding:12px; font:inherit; }
+    #foodlog-designs .fl-chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 15px; }
+    #foodlog-designs .fl-chip { border-radius:30px; background:var(--fl-paper); padding:6px 9px; color:var(--fl-muted); font-size:10px; }
+    #foodlog-designs .fl-chip.on { background:var(--fl-green-soft); color:var(--fl-green); font-weight:700; }
+    #foodlog-designs .fl-address { padding:12px 0; border-bottom:1px solid var(--fl-line); }
+    #foodlog-designs .fl-address:last-child { border-bottom:0; }
+    #foodlog-designs .fl-address-head { display:flex; align-items:start; justify-content:space-between; gap:8px; }
+    #foodlog-designs .fl-tag { display:inline-block; border-radius:30px; background:var(--fl-green-soft); color:var(--fl-green); padding:4px 7px; font-size:9px; white-space:nowrap; }
+    #foodlog-designs .fl-linked { margin:9px 0 0 10px; padding-left:10px; border-left:2px solid var(--fl-green-soft); color:var(--fl-muted); font-size:11px; }
+    #foodlog-designs .fl-day { padding:7px 9px; border-radius:10px; background:var(--fl-paper); color:var(--fl-muted); font-size:10px; text-align:center; }
+    #foodlog-designs .fl-day.active { background:var(--fl-green); color:light-dark(#fff,#171a14); }
+    #foodlog-designs .fl-event { display:grid; grid-template-columns:42px 1fr; gap:10px; padding:11px 0; border-top:1px solid var(--fl-line); }
+    #foodlog-designs .fl-time { color:var(--fl-muted); font-size:10px; padding-top:2px; }
+    #foodlog-designs .fl-event-info { padding-left:11px; border-left:2px solid var(--fl-green); }
+    #foodlog-designs .fl-event-info b { display:block; }
+    #foodlog-designs .fl-event-info small { color:var(--fl-muted); }
+    #foodlog-designs .fl-bottom-cta { margin-top:15px; }
+    @media (max-width:380px) { #foodlog-designs .fl-screen { padding:14px 12px; } #foodlog-designs h2 { font-size:21px; } }
+  </style>
+    <div class="fl-screen">
+      <header class="fl-top"><div class="fl-brand">FOODLOG<span>.</span></div><div class="fl-avatar" aria-label="Profil">M</div></header>
+      <div class="fl-row"><div><div class="fl-eyebrow">Mon carnet</div><h2>Les dernières dégustations</h2><p class="fl-sub">Tout ce que tu as envie de garder.</p></div><button class="fl-primary" type="button">＋ Ajouter</button></div>
+      <div class="fl-chips"><span class="fl-chip on">Tout</span><span class="fl-chip">Plats</span><span class="fl-chip">Adresses</span></div>
+      <div class="fl-section fl-row"><h3>Récemment</h3><span class="fl-sub">Tout voir →</span></div>
+      <div class="fl-item"><div class="fl-thumb">PHOTO</div><div class="fl-item-main"><b>Ravioles de homard</b><small>Chez Carmine · aujourd’hui</small></div><span class="fl-rating">★ 9</span></div>
+      <div class="fl-item"><div class="fl-thumb">PHOTO</div><div class="fl-item-main"><b>Galette complète</b><small>Crêperie du Port · samedi</small></div><span class="fl-rating">★ 8</span></div>
+      <div class="fl-item"><div class="fl-thumb">PHOTO</div><div class="fl-item-main"><b>Partager un lieu</b><small>La dégustation ouvre sa fiche</small></div></div>
+      <nav class="fl-nav" aria-label="Navigation principale"><span><b>⌂</b>Accueil</span><span><b>▦</b>Collection</span><span><b>♧</b>Adresses</span><span><b>＋</b>Ajouter</span></nav>
+    </div>
+  </section>
+
+  <section id="panel-adresses" data-variant="Explorer les adresses" aria-label="Explorer les adresses" role="tabpanel" aria-labelledby="tab-adresses" hidden>
+    <div class="fl-screen">
+      <header class="fl-top"><div class="fl-brand">FOODLOG<span>.</span></div><div class="fl-avatar" aria-label="Profil">M</div></header>
+      <div class="fl-eyebrow">Explorer</div><h2>Où manger ?</h2><p class="fl-sub">Retrouve une adresse et son historique au même endroit.</p>
+      <div style="margin-top:13px"><input class="fl-search" aria-label="Rechercher une adresse" value="car" readonly></div>
+      <div class="fl-chips"><span class="fl-chip on">Tout</span><span class="fl-chip">À découvrir</span><span class="fl-chip">€€</span><span class="fl-chip">Brunch</span><span class="fl-chip">Vin nature</span></div>
+      <div class="fl-row fl-section"><h3>Adresses</h3><span class="fl-sub">A–Z</span></div>
+      <div class="fl-address"><div class="fl-address-head"><div><b>Chez Carmine</b><div class="fl-sub">Brest · €€ · ouvert aujourd’hui</div></div><span class="fl-tag">À refaire</span></div><div class="fl-linked">Dégustations liées · Ravioles de homard, Menu du soir →</div></div>
+      <div class="fl-address"><div class="fl-address-head"><div><b>Crêperie Caramel</b><div class="fl-sub">Brest · brunch</div></div><span class="fl-tag">À découvrir</span></div><div class="fl-sub" style="margin:7px 0 0 10px">Aucune dégustation liée</div></div>
+      <div class="fl-address"><div class="fl-address-head"><div><b>Le Café de la Rade</b><div class="fl-sub">Le Relecq-Kerhuon · €</div></div><span class="fl-tag">À découvrir</span></div></div>
+      <nav class="fl-nav" aria-label="Navigation principale"><span><b>⌂</b>Accueil</span><span><b>▦</b>Collection</span><span><b>♧</b>Adresses</span><span><b>＋</b>Ajouter</span></nav>
+    </div>
+  </section>
+
+  <section id="panel-journal" data-variant="Journal du jour" aria-label="Journal du jour" role="tabpanel" aria-labelledby="tab-journal" hidden>
+    <div class="fl-screen">
+      <header class="fl-top"><div class="fl-brand">FOODLOG<span>.</span></div><div class="fl-avatar" aria-label="Profil">M</div></header>
+      <div class="fl-eyebrow">Mon journal</div><h2>Cette semaine</h2><p class="fl-sub">Un fil simple pour retrouver chaque sortie.</p>
+      <div class="fl-row" style="margin:15px 0"><span class="fl-day">Lun<br>8</span><span class="fl-day">Mar<br>9</span><span class="fl-day active">Mer<br>10</span><span class="fl-day">Jeu<br>11</span><span class="fl-day">Ven<br>12</span><span class="fl-day">Sam<br>13</span><span class="fl-day">Dim<br>14</span></div>
+      <div class="fl-row fl-section"><h3>Mercredi 10</h3><span class="fl-sub">Aujourd’hui</span></div>
+      <div class="fl-event"><span class="fl-time">12:40</span><div class="fl-event-info"><b>Déjeuner · Chez Carmine</b><small>Ravioles de homard · 9/10</small></div></div>
+      <div class="fl-event"><span class="fl-time">19:15</span><div class="fl-event-info"><b>Dîner · Le Vauban</b><small>Saint-Jacques · 8,5/10</small></div></div>
+      <div class="fl-bottom-cta"><button class="fl-primary" type="button" style="width:100%">＋ Ajouter à cette journée</button></div>
+      <nav class="fl-nav" aria-label="Navigation principale"><span><b>⌂</b>Accueil</span><span><b>▦</b>Collection</span><span><b>♧</b>Adresses</span><span><b>＋</b>Ajouter</span></nav>
+    </div>
+  </section>
+</div>
+</main>
+<script>
+document.querySelectorAll('.design-tabs [role="tab"]').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.design-tabs [role="tab"]').forEach(x=>x.setAttribute('aria-selected',String(x===tab)));document.querySelectorAll('#foodlog-designs [role="tabpanel"]').forEach(panel=>panel.hidden=panel.id!==tab.getAttribute('aria-controls'))}));
+</script>
+</body>
+</html>
