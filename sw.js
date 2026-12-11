@@ -1,5 +1,5 @@
-const CACHE_NAME = 'foodlog-shell-v27';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './config.js', './offline.js'];
+const CACHE_NAME = 'foodlog-shell-v28';
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './config.js', './offline.js', './icons/icon-192.png', './icons/icon-512.png'];
 const SUPABASE_SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 
 self.addEventListener('install', event => {
@@ -53,3 +53,4 @@ self.addEventListener('fetch', event => {
     }
   })());
 });
+
